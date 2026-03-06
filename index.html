@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>寵物食物安全鑑定官 🐾 | 朕想吃這個，給我查！</title>
+    <style>
+        :root {
+            --safe: #34C759;
+            --caution: #FFCC00;
+            --danger: #FF3B30;
+            --bg: #FAFBFC;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: var(--bg);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .app {
+            width: 100%;
+            max-width: 450px;
+            background: #FFF;
+            border-radius: 25px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.05);
+        }
+
+        h1 {
+            font-size: 24px;
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #EEE;
+            border-radius: 12px;
+            font-size: 16px;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        input:focus {
+            border-color: #333;
+        }
+
+        .btn-search {
+            padding: 0 20px;
+            border: none;
+            background: #333;
+            color: #FFF;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .result-view {
+            display: none;
+            padding-top: 20px;
+            border-top: 2px dashed #EEE;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 15px;
+            text-align: center;
+            font-weight: 900;
+            font-size: 22px;
+            margin-bottom: 20px;
+        }
+
+        .safe {
+            background: rgba(52, 199, 89, 0.1);
+            color: var(--safe);
+        }
+
+        .danger {
+            background: rgba(255, 59, 48, 0.1);
+            color: var(--danger);
+        }
+
+        .caution {
+            background: rgba(255, 204, 0, 0.1);
+            color: var(--caution);
+        }
+
+        .theatre {
+            background: #F9F9F9;
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.6;
+            border-left: 5px solid #333;
+        }
+
+        .pet-voice {
+            font-weight: bold;
+            color: #333;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .hot-keys {
+            font-size: 12px;
+            color: #999;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        .hot-keys span {
+            text-decoration: underline;
+            cursor: pointer;
+            margin: 0 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app">
+        <h1>🐾 寵物零食鑑定</h1>
+        <div class="search-box">
+            <input type="text" id="foodInput" placeholder="輸入食物，例如：巧克力、雞肉">
+            <button class="btn-search" onclick="searchFood()">鑑定</button>
+        </div>
+
+        <div class="hot-keys">
+            熱搜：<span onclick="qSearch('巧克力')">巧克力</span> <span onclick="qSearch('葡萄')">葡萄</span> <span
+                onclick="qSearch('西瓜')">西瓜</span>
+        </div>
+
+        <div class="result-view" id="resView">
+            <div class="status" id="resStatus">鑑定中...</div>
+            <div class="theatre">
+                <span class="pet-voice" id="petName">🐱 貓貓的內心劇場：</span>
+                <div id="resTheatre"></div>
+            </div>
+            <button onclick="share()"
+                style="width: 100%; margin-top: 20px; padding: 15px; border: none; background: #F2F2F7; border-radius: 12px; font-weight: 700; cursor: pointer;">📣
+                警告其他鏟屎官</button>
+        </div>
+
+        <p style="font-size: 11px; color: #999; margin-top: 40px; text-align: center;">* 免責聲明：此工具僅供趣味與參考，緊急情況請立刻看醫生！</p>
+    </div>
+
+    <script>
+        const db = {
+            "巧克力": { s: "danger", m: "⛔ 必死無疑！", t: "如果你給我吃這個，我會立刻去地府報到，並在投胎前把你所有的昂貴鞋子通通咬爛作為報復。" },
+            "葡萄": { s: "danger", m: "⛔ 絕命劇毒！", t: "這東西會讓我的腎臟罷工。如果你愛我，就請把這串珠珠拿走，拿去餵你討厭的鄰居都好。" },
+            "洋蔥": { s: "danger", m: "⛔ 紅血球毀滅者", t: "如果你餵我吃這碗洋蔥炒肉絲，你明天早上就會發現我在你枕頭上留下的一份『驚喜（嘔吐物）』。" },
+            "雞肉": { s: "safe", m: "✅ 朕心大悅", t: "這才是人類該有的進貢品！快點去骨、切丁，並以三跪九叩的資式奉上。我會考慮明天不抓壞沙發。" },
+            "西瓜": { s: "safe", m: "✅ 消暑佳品 (去籽)", t: "冰冰涼涼的口感還行，但我主要是在吃它的水分。對了，皮就不必了，我又不是倉鼠。" },
+            "牛奶": { s: "caution", m: "⚠️ 噴泉警告", t: "雖然很好喝，但我晚點會讓你見識到什麼叫作『貓咪牌噴射水龍頭』。建議你先買好三打衛生紙。" }
+        };
+
+        function searchFood() {
+            const val = document.getElementById('foodInput').value.trim();
+            if (!val) return;
+
+            const res = db[val] || { s: "caution", m: "❓ 秘密食物", t: "資料庫找不到這個東西。建議你先餵我一口試試？開玩笑的，建議你去問醫生啦！不要隨便拿朕的命開玩笑。" };
+
+            document.getElementById('resView').style.display = 'block';
+            const st = document.getElementById('resStatus');
+            st.className = `status ${res.s}`;
+            st.textContent = res.m;
+            document.getElementById('resTheatre').textContent = res.t;
+            window._lastVal = val;
+        }
+
+        function qSearch(v) { document.getElementById('foodInput').value = v; searchFood(); }
+
+        function share() {
+            const text = `🐾 【寵物食物安全鑑定】\n查詢食物：${window._lastVal}\n結論：${document.getElementById('resStatus').textContent}\n${document.getElementById('resTheatre').textContent}\n\n👉 主子不能死：https://liouyuting112.github.io/pet-food-safety/`;
+            navigator.clipboard.writeText(text).then(() => alert('已複製警告！'));
+        }
+    </script>
+</body>
+
+</html>
